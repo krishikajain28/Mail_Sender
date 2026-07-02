@@ -13,18 +13,66 @@ interface EmailFormProps {
   loading: boolean;
 }
 
+// senders
+const SENDERS = {
+  sagar : {
+    name:"Sagar Yadav",
+  },
+  viraj : {
+    name: "Viraj Chauhan",
+  },
+  gourang :
+  {
+    name: "Gourang Shah",
+  },
+}
+
+// subjects 
+const SUBJECTS = [
+  "Manufacturer & Exporter - Industrial Metal Products",
+  "Stockist & Supplier of Industrial Metal Products",
+  "Custom Subject..."
+];
+
+
 // Email templates configuration
 const EMAIL_TEMPLATES = [
   { id: "", name: "Select a template...", file: "" },
   {
     id: "domestic-sagar",
     name: "🏭 Domestic - Sagar",
-    file: "/templates/DomesticSagar.html",
+    file: "/templates/Domestic.html",
+    sender:"sagar",
   },
   {
     id: "export-sagar",
     name: "🌍 Export - Sagar",
-    file: "/templates/ExportSagar.html",
+    file: "/templates/Export.html",
+    sender: "sagar",
+  },
+  {
+    id: "domestic-viraj",
+    name: "🏭 Domestic - Viraj",
+    file: "/templates/Domestic.html",
+    sender:"viraj",
+  },
+  {
+    id: "export-viraj",
+    name: "🌍 Export - Viraj",
+    file: "/templates/Export.html",
+    sender: "viraj",
+  },
+  {
+    id: "domestic-gourang",
+    name: "🏭 Domestic - Gourang",
+    file: "/templates/Domestic.html",
+    sender:"gourang",
+  },
+  {
+    id: "export-gourang",
+    name: "🌍 Export - Gourang",
+    file: "/templates/Export.html",
+    sender: "gourang",
   },
 ];
 
@@ -40,6 +88,7 @@ const PDF_ATTACHMENTS = [
 export function EmailForm({ onSend, loading }: EmailFormProps) {
   const [emails, setEmails] = useState("");
   const [subject, setSubject] = useState("");
+  const [customSubject, setCustomSubject] = useState("");
   const [body, setBody] = useState("");
   const [error, setError] = useState("");
   const [selectedTemplate, setSelectedTemplate] = useState("");
@@ -95,7 +144,13 @@ export function EmailForm({ onSend, loading }: EmailFormProps) {
     try {
       const response = await fetch(template.file);
       if (response.ok) {
-        const htmlContent = await response.text();
+        let htmlContent = await response.text();
+
+        const sender = SENDERS[template.sender as keyof typeof SENDERS];
+
+        htmlContent = htmlContent
+        .replaceAll("{{NAME}}", sender.name);
+
         setBody(htmlContent);
       } else {
         setError("Failed to load template");
@@ -143,15 +198,20 @@ export function EmailForm({ onSend, loading }: EmailFormProps) {
   const handleSubmit = () => {
     setError("");
 
+    const finalSubject =
+      subject === "Custom Subject..."
+    ? customSubject
+    : subject;
+
     if (selectedEmails.length === 0) {
       setError("Please select at least one email address to send");
       return;
     }
 
-    if (!subject.trim()) {
-      setError("Please enter a subject");
-      return;
-    }
+    if (!finalSubject.trim()) {
+  setError("Please enter a subject");
+  return;
+}
 
     if (!body.trim()) {
       setError("Please enter an email body");
@@ -169,13 +229,13 @@ export function EmailForm({ onSend, loading }: EmailFormProps) {
     }
 
     onSend(
-      selectedEmails.join(", "),
-      subject,
-      body,
-      attachment,
-      sentBy.trim(),
-      checkSupabase,
-    );
+  selectedEmails.join(", "),
+  finalSubject,
+  body,
+  attachment,
+  sentBy.trim(),
+  checkSupabase,
+);
   };
 
   return (
@@ -306,32 +366,54 @@ export function EmailForm({ onSend, loading }: EmailFormProps) {
       </div>
 
       {/* Subject */}
-      <div className="group">
-        <label className="flex items-center gap-2 text-sm font-medium text-gray-300 mb-2 transition-colors group-focus-within:text-violet-400">
-          <svg
-            className="w-4 h-4 text-violet-500/70 group-focus-within:text-violet-400 transition-colors"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={2}
-              d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"
-            />
-          </svg>
-          Subject
-        </label>
-        <input
-          type="text"
-          value={subject}
-          onChange={(e) => setSubject(e.target.value)}
-          disabled={loading}
-          placeholder="Enter email subject"
-          className="w-full bg-gray-900/50 hover:bg-gray-900/80 border border-gray-700 hover:border-gray-600 rounded-xl px-4 py-3 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-violet-500/50 focus:border-violet-500 transition-all disabled:opacity-50 text-sm font-medium"
-        />
-      </div>
+<div className="group">
+  <label className="flex items-center gap-2 text-sm font-medium text-gray-300 mb-2 transition-colors group-focus-within:text-violet-400">
+    <svg
+      className="w-4 h-4 text-violet-500/70 group-focus-within:text-violet-400 transition-colors"
+      fill="none"
+      stroke="currentColor"
+      viewBox="0 0 24 24"
+    >
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth={2}
+        d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"
+      />
+    </svg>
+    Subject
+  </label>
+
+  <select
+    value={subject}
+    onChange={(e) => setSubject(e.target.value)}
+    disabled={loading}
+    className="w-full bg-gray-900/50 hover:bg-gray-900/80 border border-gray-700 hover:border-gray-600 rounded-xl px-4 py-3 text-white focus:outline-none focus:ring-2 focus:ring-violet-500/50 focus:border-violet-500 transition-all disabled:opacity-50 text-sm font-medium"
+  >
+    <option value="">Select Subject</option>
+
+    {SUBJECTS.map((subjectOption) => (
+      <option
+        key={subjectOption}
+        value={subjectOption}
+        className="bg-gray-900"
+      >
+        {subjectOption}
+      </option>
+    ))}
+  </select>
+
+  {subject === "Custom Subject..." && (
+    <input
+      type="text"
+      value={customSubject}
+      onChange={(e) => setCustomSubject(e.target.value)}
+      placeholder="Enter custom subject"
+      disabled={loading}
+      className="mt-3 w-full bg-gray-900/50 hover:bg-gray-900/80 border border-gray-700 hover:border-gray-600 rounded-xl px-4 py-3 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-violet-500/50 focus:border-violet-500 transition-all disabled:opacity-50 text-sm font-medium"
+    />
+  )}
+</div>
 
       {/* Body */}
       <div className="group">
